@@ -26,7 +26,7 @@
 #include <stdlib.h>
 
 #include <glib.h>
-#include <glib/gi18n.h>
+#include <glib/gi18n-lib.h>
 #include <gtk/gtk.h>
 
 #define WNCK_I_KNOW_THIS_IS_UNSTABLE
@@ -53,7 +53,6 @@ typedef struct
 
 } WinPickerApp;
 
-static WinPickerApp *mainapp;
 static gpointer parent_class;
 
 static void display_about_dialog (GtkAction    *action,
@@ -164,7 +163,6 @@ cw_applet_fill (MatePanelApplet *applet,
 
   bindtextdomain (GETTEXT_PACKAGE, MATELOCALEDIR);
   bind_textdomain_codeset (GETTEXT_PACKAGE, "UTF-8");
-  textdomain (GETTEXT_PACKAGE);
 
   /* Have our background automatically painted. */
   mate_panel_applet_set_background_widget (MATE_PANEL_APPLET (applet), GTK_WIDGET (applet));
@@ -172,7 +170,6 @@ cw_applet_fill (MatePanelApplet *applet,
   wnck_set_client_type (WNCK_CLIENT_TYPE_PAGER);
 
   app = g_slice_new0 (WinPickerApp);
-  mainapp = app;
 
   object_class = G_OBJECT_GET_CLASS (G_OBJECT(applet));
   object_class->finalize = cw_applet_finalize;
@@ -195,7 +192,7 @@ cw_applet_fill (MatePanelApplet *applet,
   gtk_container_add (GTK_CONTAINER (applet), eb);
   gtk_container_set_border_width (GTK_CONTAINER (eb), 0);
 
-  tasks = app->tasks = task_list_get_default ();
+  tasks = app->tasks = task_list_new ();
   gtk_box_pack_start (GTK_BOX (eb), tasks, FALSE, FALSE, 0);
 
   title = app->title = task_title_new ();
@@ -226,7 +223,7 @@ cw_applet_fill (MatePanelApplet *applet,
   return TRUE;
 }
 
-MATE_PANEL_APPLET_OUT_PROCESS_FACTORY ("MateWindowPickerFactory",
+PANEL_APPLET_FACTORY ("MateWindowPickerFactory",
                                        PANEL_TYPE_APPLET,
                                        "MateWindowPicker",
                                        cw_applet_fill,
@@ -241,7 +238,7 @@ display_about_dialog (GtkAction       *action,
   panel_about_dialog = gtk_about_dialog_new ();
 
   g_object_set (panel_about_dialog,
-                "name", _("Window Picker"),
+                "program-name", _("Window Picker"),
                 "comments", _("Window Picker"),
                 "version", PACKAGE_VERSION,
                 "authors", close_window_authors,
@@ -261,33 +258,39 @@ display_about_dialog (GtkAction       *action,
 }
 
 static void
-on_show_win_key_checkbox_toggled (GtkToggleButton *check, gpointer null)
+on_show_win_key_checkbox_toggled (GtkToggleButton *check,
+                                  gpointer         data)
 {
+  WinPickerApp *app = data;
   gboolean is_active;
 
   is_active = gtk_toggle_button_get_active (check);
 
-  g_settings_set_boolean (mainapp->settings, SHOW_WIN_KEY, is_active);
+  g_settings_set_boolean (app->settings, SHOW_WIN_KEY, is_active);
 }
 
 static void
-on_show_home_title_checkbox_toggled (GtkToggleButton *check, gpointer null)
+on_show_home_title_checkbox_toggled (GtkToggleButton *check,
+                                     gpointer         data)
 {
+  WinPickerApp *app = data;
   gboolean is_active;
 
   is_active = gtk_toggle_button_get_active (check);
 
-  g_settings_set_boolean (mainapp->settings, SHOW_HOME_TITLE_KEY, is_active);
+  g_settings_set_boolean (app->settings, SHOW_HOME_TITLE_KEY, is_active);
 }
 
 static void
-on_bold_window_title_checkbox_toggled (GtkToggleButton *check, gpointer null)
+on_bold_window_title_checkbox_toggled (GtkToggleButton *check,
+                                       gpointer         data)
 {
+  WinPickerApp *app = data;
   gboolean is_active;
 
   is_active = gtk_toggle_button_get_active (check);
 
-  g_settings_set_boolean (mainapp->settings, BOLD_WINDOW_TITLE_KEY, is_active);
+  g_settings_set_boolean (app->settings, BOLD_WINDOW_TITLE_KEY, is_active);
 }
 
 static void
@@ -319,27 +322,27 @@ display_prefs_dialog (GtkAction       *action,
                                _("Show windows from all workspaces."));
   gtk_box_pack_start (GTK_BOX (vbox), check, FALSE, TRUE, 0);
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check),
-                                g_settings_get_boolean (mainapp->settings, SHOW_WIN_KEY));
+                                g_settings_get_boolean (applet->settings, SHOW_WIN_KEY));
   g_signal_connect (check, "toggled",
-                    G_CALLBACK (on_show_win_key_checkbox_toggled), NULL);
+                    G_CALLBACK (on_show_win_key_checkbox_toggled), applet);
 
   check = gtk_check_button_new_with_label (_("Show desktop title and logout button"));
   gtk_widget_set_tooltip_text (GTK_WIDGET (check),
                                _("Show a title for the desktop when no window is selected, and append a logout button."));
   gtk_box_pack_start (GTK_BOX (vbox), check, FALSE, TRUE, 0);
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check),
-                                g_settings_get_boolean (mainapp->settings, SHOW_HOME_TITLE_KEY));
+                                g_settings_get_boolean (applet->settings, SHOW_HOME_TITLE_KEY));
   g_signal_connect (check, "toggled",
-                    G_CALLBACK (on_show_home_title_checkbox_toggled), NULL);
+                    G_CALLBACK (on_show_home_title_checkbox_toggled), applet);
 
   check = gtk_check_button_new_with_label (_("Bold windows title"));
   gtk_widget_set_tooltip_text (GTK_WIDGET (check),
                                _("Show windows title with a bold face."));
   gtk_box_pack_start (GTK_BOX (vbox), check, FALSE, TRUE, 0);
   gtk_toggle_button_set_active (GTK_TOGGLE_BUTTON (check),
-                                g_settings_get_boolean (mainapp->settings, BOLD_WINDOW_TITLE_KEY));
+                                g_settings_get_boolean (applet->settings, BOLD_WINDOW_TITLE_KEY));
   g_signal_connect (check, "toggled",
-                    G_CALLBACK (on_bold_window_title_checkbox_toggled), NULL);
+                    G_CALLBACK (on_bold_window_title_checkbox_toggled), applet);
 
   check = gtk_label_new (" ");
   gtk_box_pack_start (GTK_BOX (vbox), check, TRUE, TRUE, 0);

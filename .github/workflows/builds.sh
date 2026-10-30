@@ -16,7 +16,11 @@ infoend() {
 if [ -f autogen.sh ]; then
 	infobegin "Configure (autotools)"
 	NOCONFIGURE=1 ./autogen.sh
-	./configure --prefix=/usr --enable-compile-warnings=maximum || {
+	configure_args=(--prefix=/usr --enable-compile-warnings=maximum)
+	if [ "${ENABLE_IN_PROCESS:-false}" = "true" ]; then
+		configure_args+=(--enable-in-process)
+	fi
+	./configure "${configure_args[@]}" || {
 		cat config.log
 		exit 1
 	}

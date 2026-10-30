@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build on ${{matrix.container}} (using ${{matrix.cc}})
+    name: "Build on ${{ matrix.container }} (using ${{ matrix.cc }}, in-process: ${{ matrix.in_process }})"
     runs-on: ubuntu-latest
     container:
       image: ${{matrix.container}}
@@ -34,6 +34,7 @@ jobs:
           ]
         cc: ["gcc"]
         cxx: ["g++"]
+        in_process: [false, true]
         include:
           - container: "archlinux:latest"
             cc: "clang"
@@ -44,6 +45,7 @@ jobs:
       CC: ccache ${{ matrix.cc }}
       CXX: ccache ${{ matrix.cxx }}
       CONTAINER: ${{ matrix.container }}
+      ENABLE_IN_PROCESS: ${{ matrix.in_process }}
 
     steps:
       - name: Setup environment variables
